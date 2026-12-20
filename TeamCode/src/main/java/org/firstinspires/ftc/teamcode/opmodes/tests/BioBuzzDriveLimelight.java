@@ -1,6 +1,7 @@
 
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -16,6 +17,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 import com.bylazar.gamepad.PanelsGamepad;
 
 
+@Disabled // not needed; delete this line to show it again
 @TeleOp(name = "BioBuzz Drive + AprilTag")
 public class BioBuzzDriveLimelight extends OpMode {
 

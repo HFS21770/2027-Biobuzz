@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.teleop;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.bylazar.gamepad.PanelsGamepad;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
@@ -38,6 +39,7 @@ import org.firstinspires.ftc.teamcode.util.pedro.Constants;
  *   Right trigger - hold still: average camera frames, set x, y and heading
  * Init: D-pad left = RED, right = BLUE.
  */
+@Disabled // not needed; delete this line to show it again
 @TeleOp(name = "BioBuzz TeleOp (Auto-Aim)")
 public class AutoAimTeleOp extends OpMode {
 

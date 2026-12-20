@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -27,6 +28,7 @@ import org.firstinspires.ftc.teamcode.util.HiveColor;
  * 5. Heading: "row heading" should equal calibHeadingDeg. If it's off by a
  *    constant, set tagHeadingOffsetDeg.
  */
+@Disabled // tuning tool; delete this line to show it again
 @TeleOp(name = "Limelight Calibration")
 public class LimelightCalibration extends OpMode {
 

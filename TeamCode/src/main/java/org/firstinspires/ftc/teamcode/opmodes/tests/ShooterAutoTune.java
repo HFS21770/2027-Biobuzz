@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -19,6 +20,7 @@ import org.firstinspires.ftc.teamcode.robot.Shooter;
  * The result is only PRINTED on the telemetry screen, next to the previous
  * values. Nothing changes: to use the new values, copy them into Shooter.java.
  */
+@Disabled // tuning tool; delete this line to show it again
 @TeleOp(name = "Shooter Auto Tune (PIDF)")
 public class ShooterAutoTune extends LinearOpMode {
 

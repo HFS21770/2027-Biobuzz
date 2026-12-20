@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.gamepad.PanelsGamepad;
 import com.bylazar.telemetry.PanelsTelemetry;
@@ -52,6 +53,7 @@ import java.util.Locale;
  * Init: D-pad left = RED, right = BLUE.
  */
 @Configurable
+@Disabled // tuning tool; delete this line to show it again
 @TeleOp(name = "Shot Tuning (RPM vs distance)")
 public class ShotTuning extends OpMode {
 

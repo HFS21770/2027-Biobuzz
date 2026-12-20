@@ -1,6 +1,7 @@
 
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
@@ -16,6 +17,7 @@ import org.firstinspires.ftc.teamcode.util.ShooterConfig;
 import org.firstinspires.ftc.teamcode.robot.Intake;
 import org.firstinspires.ftc.teamcode.robot.Shooter;
 
+@Disabled // not needed; delete this line to show it again
 @TeleOp(name = "Shooter Panels Tuning")
 public class pidf extends OpMode {
 

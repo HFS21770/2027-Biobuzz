@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.util.pedro.Constants;
  *
  *   init():   robot = new HFSRobot(hardwareMap);
  *   start():  robot.start(HiveColor.RED, robot.savedStartPose());
- *   loop():   buttons with robot.commands, then robot.drive(gamepad1); robot.update();
+ *   loop():   robot.firstDriver(gamepad1); robot.drive(gamepad1); robot.update();
  *   stop():   robot.stop();
  *
  * In an autonomous: robot.startAuto(HiveColor.RED, startPose) instead of start.
@@ -44,6 +44,7 @@ public class HFSRobot {
     // What the second driver turned on
     private boolean backupShooter = false, backupIntake = false, backupAim = false;
     private boolean backupIntakeWasUsed = false;
+    private boolean secondHoldsStopper = false;
 
     public HFSRobot(HardwareMap hardwareMap) {
         follower = Constants.create(hardwareMap);
@@ -120,6 +121,57 @@ public class HFSRobot {
     }
 
     /**
+     * First driver (gamepad1). Call it at the start of the loop, before drive().
+     *
+     *   Y (triangle)        - shoot and aim together, on / off
+     *   A (cross)           - collecting on / off
+     *   B (circle, hold)    - reverse intake
+     *   Left trigger (hold) - open the stopper when the shooter is at speed
+     *   D-pad up / down     - shooter RPM +/-
+     *   D-pad left / right  - aim a bit left / right
+     *   Back                - reset the aim offset
+     *   Right bumper (hold) - slow driving (see drive)
+     */
+    public void firstDriver(Gamepad driver) {
+        // Y: shoot and aim together, on / off
+        if (driver.yWasPressed()) {
+            if (commands.shoot.isScheduled()) {
+                commands.shoot.cancel();
+                commands.aim.cancel();
+            } else {
+                commands.shoot.schedule();
+                commands.aim.schedule();
+            }
+        }
+
+        // A: collecting on / off
+        if (driver.aWasPressed()) {
+            if (commands.collect.isScheduled()) commands.collect.cancel();
+            else commands.collect.schedule();
+        }
+
+        // Left trigger (hold): open the stopper when the shooter is at speed.
+        // It is not closed while the second driver holds it open (see secondDriver).
+        boolean ready = commands.shoot.isScheduled() && commands.isAtSpeed();
+        if (driver.left_trigger > 0.5 && ready) {
+            commands.openStopper.schedule();
+        } else if (driver.left_trigger <= 0.5 && !secondHoldsStopper) {
+            intake.stopperClose();
+        }
+
+        // B (hold): reverse intake
+        if (driver.bWasPressed()) commands.reverseIntake.schedule();
+        if (driver.bWasReleased()) commands.reverseIntake.cancel();
+
+        // D-pad up / down: shooter RPM. Left / right: aim. Back: reset the aim
+        if (driver.dpadUpWasPressed()) commands.changeRPM(AutoAimConfig.rpmStep);
+        if (driver.dpadDownWasPressed()) commands.changeRPM(-AutoAimConfig.rpmStep);
+        if (driver.dpadLeftWasPressed()) commands.changeAim(AutoAimConfig.aimOffsetStepDeg);
+        if (driver.dpadRightWasPressed()) commands.changeAim(-AutoAimConfig.aimOffsetStepDeg);
+        if (driver.backWasPressed()) commands.resetAim();
+    }
+
+    /**
      * Second driver (gamepad2): a backup that runs every system DIRECTLY,
      * without Ivy commands. Call it after update(), so it has the last word.
      *
@@ -168,7 +220,8 @@ public class HFSRobot {
         backupIntakeWasUsed = intakeUsed;
 
         // ---------- Stopper (the TeleOp closes it when released) ----------
-        if (gamepad.left_trigger > 0.5) intake.stopperOpen();
+        secondHoldsStopper = gamepad.left_trigger > 0.5;
+        if (secondHoldsStopper) intake.stopperOpen();
 
         // ---------- Aim (drive() does the turning) ----------
         if (gamepad.xWasPressed()) {

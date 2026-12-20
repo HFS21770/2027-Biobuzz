@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.gamepad.PanelsGamepad;
 import com.bylazar.telemetry.PanelsTelemetry;
@@ -30,6 +31,7 @@ import java.util.Locale;
  *   D-pad up/down - target RPM +/- 50,  Back - clear results
  */
 @Configurable
+@Disabled // tuning tool; delete this line to show it again
 @TeleOp(name = "Shooter Recovery Test")
 public class ShooterRecoveryTest extends OpMode {
 

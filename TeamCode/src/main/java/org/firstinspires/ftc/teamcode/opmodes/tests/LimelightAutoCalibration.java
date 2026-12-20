@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.controllers.PIDController;
@@ -35,6 +36,7 @@ import java.util.Locale;
  * 3. Least squares over all samples, result saved on the robot and loaded
  *    automatically by the TeleOp.
  */
+@Disabled // tuning tool; delete this line to show it again
 @TeleOp(name = "Limelight Auto Calibration")
 public class LimelightAutoCalibration extends OpMode {
 

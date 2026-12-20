@@ -6,6 +6,7 @@ import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
@@ -41,6 +42,7 @@ import java.util.Locale;
  *   Left stick click - set position from the camera
  * Init: D-pad left = RED, right = BLUE.
  */
+@Disabled
 @TeleOp(name = "Auto Shot Test")
 public class AutoShotTest extends OpMode {
 

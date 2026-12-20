@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.gamepad.PanelsGamepad;
 import com.bylazar.telemetry.PanelsTelemetry;
@@ -33,6 +34,7 @@ import org.firstinspires.ftc.teamcode.util.pedro.Constants;
  * Then check "Heading deg": turning the robot LEFT must make it go UP.
  */
 @Configurable
+@Disabled // not needed; delete this line to show it again
 @TeleOp(name = "Field Centric Test")
 public class FieldCentricTest extends OpMode {
 
