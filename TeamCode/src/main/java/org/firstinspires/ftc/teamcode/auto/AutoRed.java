@@ -8,6 +8,7 @@ import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -27,6 +28,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * RED autonomous, one shot: shoot, collect at the wall, park.
  */
 @Configurable
+@Disabled // replaced by the Ivy version
 @Autonomous(name = "Auto RED", group = "Autonomous")
 public class AutoRed extends LinearOpMode {
 
@@ -111,6 +113,7 @@ public class AutoRed extends LinearOpMode {
         shooter.stopShooter();
         follower.stop();
         camera.stop();
+        PoseStorage.save(); // for the TeleOp, also after an app restart
     }
 
     // ===== Actions =====

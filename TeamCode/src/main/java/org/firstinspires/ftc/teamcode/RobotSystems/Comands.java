@@ -6,6 +6,7 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.hardware.Gamepad;
 
 import org.firstinspires.ftc.teamcode.Config.AutoAimConfig;
 import org.firstinspires.ftc.teamcode.RobotSystems.AprilTagSystem.CellChoice;
@@ -19,11 +20,11 @@ import org.firstinspires.ftc.teamcode.Util.ShotDistance;
  * How to use in an OpMode:
  *   init():   commands = new Comands(shooter, autoAim, intake, follower, localizer, aprilTag);
  *   start():  commands.start(HiveColor.RED, startPose);
- *   loop():   if (gamepad1.a && !previous.a) commands.collect().schedule();
+ *   loop():   if (gamepad1.a && !previous.a) commands.collect.schedule();
  *             commands.update();   // must be called every loop
  *
- * A running command is stopped with command.cancel(). To cancel it later, keep it
- * in a variable: Command shoot = commands.shoot(); shoot.schedule(); ... shoot.cancel();
+ * Start: commands.shoot.schedule();  Stop: commands.shoot.cancel();
+ * Running now? commands.shoot.isScheduled()
  *
  * Commands that use the same part replace each other: the new one cancels the old one.
  */
@@ -35,6 +36,11 @@ public class Comands {
     HiveLocalizer localizer;
     AprilTagSystem aprilTag;
 
+    // All the commands, ready to use: commands.collect.schedule();
+    public final Command shoot, aim, openStopper, collect, reverseIntake;
+
+    private boolean wasAtSpeed = false;
+
     private HiveColor alliance = HiveColor.RED;
     private final ShotDistance shotDistance = new ShotDistance();
     private double targetRPM = AutoAimConfig.shooterRPM;
@@ -42,6 +48,8 @@ public class Comands {
     private double aimOffsetDeg = 0;    // driver correction, added to the aim
     private boolean snapRequested = false;
     private CellChoice cellChoice = CellChoice.AUTO;
+    /** Shot distance (inches) to use until the CELL has been seen. null = use the default RPM. */
+    public Double defaultDistanceIn = null;
     private double stickForward = 0, stickStrafe = 0; // driving while aiming
 
     public Comands(Shooter shooter, AutoAim autoAim, Intake intake,
@@ -52,6 +60,12 @@ public class Comands {
         this.follower = follower;
         this.localizer = localizer;
         this.aprilTag = aprilTag;
+
+        shoot = shoot();
+        aim = aim();
+        openStopper = openStopper();
+        collect = collect();
+        reverseIntake = reverseIntake();
     }
 
     /** Call once when the OpMode starts. */
@@ -77,6 +91,7 @@ public class Comands {
 
         // RPM for the robot's distance from the CELL
         Double distance = shotDistance.update(target, autoAim, pose);
+        if (distance == null) distance = defaultDistanceIn;
         targetRPM = AutoAimConfig.rpmByDistance && distance != null
                 ? Shooter.rpmForDistance(distance)
                 : AutoAimConfig.shooterRPM;
@@ -148,6 +163,25 @@ public class Comands {
                 .requiring(intake.intakeMotor);
     }
 
+    /**
+     * Rumbles the gamepad once each time the shooter gets to speed. It uses no
+     * robot part, so it runs together with the others. Schedule it once, in
+     * start(), after commands.start(...).
+     */
+    public Command rumbleAtSpeed(Gamepad gamepad) {
+        return Command.build()
+                .setStart(() -> wasAtSpeed = false)
+                .setExecute(() -> {
+                    boolean atSpeed = shoot.isScheduled() && isAtSpeed();
+                    if (atSpeed && !wasAtSpeed) {
+                        gamepad.rumble(AutoAimConfig.atSpeedRumblePower,
+                                AutoAimConfig.atSpeedRumblePower,
+                                AutoAimConfig.atSpeedRumbleMs);
+                    }
+                    wasAtSpeed = atSpeed;
+                });
+    }
+
     // ==================== Driver input ====================
 
     /** The driver's forward / strafe, used while aim() is running. */
@@ -168,6 +202,9 @@ public class Comands {
                 : cellChoice == CellChoice.AUDIENCE ? CellChoice.FAR : CellChoice.AUTO;
     }
 
+    /** Which CELL to lock: AUTO, AUDIENCE or FAR. */
+    public void setCell(CellChoice choice) { cellChoice = choice; }
+
     public CellChoice getCellChoice() { return cellChoice; }
 
     /** Set the position from the camera (hold the robot still). */
@@ -185,4 +222,5 @@ public class Comands {
     public boolean isAtSpeed() {
         return shooter.isAtSpeed(targetRPM, AutoAimConfig.rpmTolerancePercent);
     }
+
 }

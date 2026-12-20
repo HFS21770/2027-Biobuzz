@@ -7,6 +7,7 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.OpModeRegistrar;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -27,6 +28,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  * the robot is up (the HIVE tipped), shoot, park.
  */
 @Configurable
+@Disabled // replaced by the Ivy version
 @Autonomous(name = "Auto RED far side", group = "Autonomous", preselectTeleOp = "BioBuzz TeleOp (Auto-Aim)")
 public class AutoRedFar extends LinearOpMode {
 
@@ -97,6 +99,7 @@ public class AutoRedFar extends LinearOpMode {
         shooter.stopShooter();
         follower.stop();
         camera.stop();
+        PoseStorage.save(); // for the TeleOp, also after an app restart
     }
 
     // ===== Actions =====
