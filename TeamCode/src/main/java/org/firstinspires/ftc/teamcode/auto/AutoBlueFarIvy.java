@@ -12,7 +12,6 @@ import static com.pedropathing.ivy.pedro.PedroCommands.hold;
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
-import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
@@ -21,20 +20,12 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.Config.CameraCalibrationStore;
-import org.firstinspires.ftc.teamcode.RobotSystems.AprilTagSystem;
 import org.firstinspires.ftc.teamcode.RobotSystems.AprilTagSystem.CellChoice;
 import org.firstinspires.ftc.teamcode.RobotSystems.AprilTagSystem.HiveTarget;
-import org.firstinspires.ftc.teamcode.RobotSystems.AutoAim;
-import org.firstinspires.ftc.teamcode.RobotSystems.Comands;
-import org.firstinspires.ftc.teamcode.RobotSystems.HiveField;
-import org.firstinspires.ftc.teamcode.RobotSystems.HiveLocalizer;
-import org.firstinspires.ftc.teamcode.RobotSystems.Intake;
-import org.firstinspires.ftc.teamcode.RobotSystems.Shooter;
+import org.firstinspires.ftc.teamcode.RobotSystems.Robot;
 import org.firstinspires.ftc.teamcode.Util.FieldDrawer;
 import org.firstinspires.ftc.teamcode.Util.HiveColor;
 import org.firstinspires.ftc.teamcode.Util.PoseStorage;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
  * BLUE autonomous from the FAR side, written with Ivy commands.
@@ -66,13 +57,7 @@ public class AutoBlueFarIvy extends LinearOpMode {
     private final Path path1 = Paths.line(start, shot).linear(start, shot);
     private final Path path2 = Paths.line(parkStart, park).constant(park);
 
-    private Follower follower;
-    private Intake intake;
-    private Shooter shooter;
-    private AprilTagSystem camera;
-    private HiveLocalizer localizer;
-    private final AutoAim autoAim = new AutoAim();
-    private Comands commands;
+    private Robot robot; // all the robot parts
     private FieldDrawer drawer;
 
     private final ElapsedTime autoTimer = new ElapsedTime(); // time since START
@@ -82,21 +67,11 @@ public class AutoBlueFarIvy extends LinearOpMode {
     @Override
     public void runOpMode() {
         // ===== Setup (INIT) =====
-        follower = Constants.create(hardwareMap);
-        intake = new Intake(hardwareMap);
-        shooter = new Shooter(hardwareMap);
-        CameraCalibrationStore.load();
-        camera = new AprilTagSystem(hardwareMap);
-        localizer = new HiveLocalizer(follower);
-        HiveField.setPedroIsField(true); // the paths are in field coordinates
+        robot = new Robot(hardwareMap);
+        robot.startAuto(HiveColor.BLUE, start); // sets the start position
+        robot.commands.setCell(CellChoice.FAR);      // shoot by the far CELL
+        robot.commands.defaultDistanceIn = shootDistanceIn;
         drawer = new FieldDrawer();
-
-        commands = new Comands(shooter, autoAim, intake, follower, localizer, camera);
-        commands.start(HiveColor.BLUE, start); // sets the start position
-        commands.setCell(CellChoice.FAR);      // shoot by the far CELL
-        commands.defaultDistanceIn = shootDistanceIn;
-        follower.update();
-        intake.stopperClose();
 
         // Until START: show the paths on the field
         while (!isStarted() && !isStopRequested()) {
@@ -113,23 +88,20 @@ public class AutoBlueFarIvy extends LinearOpMode {
         Scheduler.schedule(routine());
 
         while (opModeIsActive()) {
-            commands.update(); // runs the commands and moves the robot
-            PoseStorage.fieldPose = localizer.getPose(); // for the TeleOp
+            robot.update(); // runs the commands and moves the robot
+            robot.savePosition(); // for the TeleOp
 
             telemetry.addData("Tipped", tipped);
             telemetry.addData("Time", autoTimer.seconds());
-            telemetry.addData("RPM", "%.0f / %.0f", shooter.getVelocityLeft(), commands.getTargetRPM());
-            telemetry.addData("x / y", "%.1f / %.1f", follower.pose().x(), follower.pose().y());
+            telemetry.addData("RPM", "%.0f / %.0f", robot.shooter.getVelocityLeft(), robot.commands.getTargetRPM());
+            telemetry.addData("x / y", "%.1f / %.1f", robot.follower.pose().x(), robot.follower.pose().y());
             telemetry.update();
-            drawer.drawPaths(follower.pose(), path1, path2);
+            drawer.drawPaths(robot.follower.pose(), path1, path2);
         }
 
         // ===== End: turn everything off =====
-        Scheduler.reset();
-        intake.stopIntake();
-        shooter.stopShooter();
-        follower.stop();
-        camera.stop();
+        robot.follower.stop();
+        robot.stop();
         PoseStorage.save(); // for the TeleOp, also after an app restart
     }
 
@@ -140,35 +112,35 @@ public class AutoBlueFarIvy extends LinearOpMode {
                 waitUntil(() -> tipped),
                 deadline(
                         sequential(
-                                waitUntil(() -> commands.isAtSpeed() && atSpot(shot)),
-                                commands.openStopper,
+                                waitUntil(() -> robot.commands.isAtSpeed() && atSpot(shot)),
+                                robot.commands.openStopper,
                                 waitMs(feedMs)),
-                        commands.shoot)); // runs until the line above is done
+                        robot.commands.shoot)); // runs until the line above is done
 
         return sequential(
                 drive(path1),                                          // to the shoot spot
-                race(deadline(shootWhenReady, hold(follower, shot)),  // hold the spot and shoot, but...
+                race(deadline(shootWhenReady, hold(robot.follower, shot)),  // hold the spot and shoot, but...
                         waitUntil(() -> autoTimer.milliseconds() > parkAtMs)), // ...not after parkAtMs
                 drive(path2));                                         // park
     }
 
     /** At the point and facing the right way (within 3 degrees)? */
     private boolean atSpot(Pose spot) {
-        double error = spot.heading() - follower.pose().heading();
+        double error = spot.heading() - robot.follower.pose().heading();
         error = Math.toDegrees(Math.atan2(Math.sin(error), Math.cos(error)));
-        double distance = Math.hypot(spot.x() - follower.pose().x(), spot.y() - follower.pose().y());
+        double distance = Math.hypot(spot.x() - robot.follower.pose().x(), spot.y() - robot.follower.pose().y());
         return distance < arriveToleranceIn && Math.abs(error) < 3;
     }
 
     /** Drive a path; give up after pathMaxMs. */
     private Command drive(Path path) {
-        return race(follow(follower, path), waitMs(pathMaxMs));
+        return race(follow(robot.follower, path), waitMs(pathMaxMs));
     }
 
     /** Runs all the time: is the far CELL up (the HIVE tipped)? */
     private Command watchHive() {
         return infinite(() -> {
-            HiveTarget target = camera.getCluster(HiveColor.BLUE, false); // far CELL only
+            HiveTarget target = robot.camera.getCluster(HiveColor.BLUE, false); // far CELL only
             // No tags or a low CELL restarts the "up" timer
             if (target == null || target.upIn < hiveUpMinIn) upTimer.reset();
             if (upTimer.milliseconds() > hiveStableMs) tipped = true;

@@ -11,7 +11,6 @@ import static com.pedropathing.ivy.pedro.PedroCommands.hold;
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
-import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
@@ -20,18 +19,10 @@ import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
-import org.firstinspires.ftc.teamcode.Config.CameraCalibrationStore;
-import org.firstinspires.ftc.teamcode.RobotSystems.AprilTagSystem;
-import org.firstinspires.ftc.teamcode.RobotSystems.AutoAim;
-import org.firstinspires.ftc.teamcode.RobotSystems.Comands;
-import org.firstinspires.ftc.teamcode.RobotSystems.HiveField;
-import org.firstinspires.ftc.teamcode.RobotSystems.HiveLocalizer;
-import org.firstinspires.ftc.teamcode.RobotSystems.Intake;
-import org.firstinspires.ftc.teamcode.RobotSystems.Shooter;
+import org.firstinspires.ftc.teamcode.RobotSystems.Robot;
 import org.firstinspires.ftc.teamcode.Util.FieldDrawer;
 import org.firstinspires.ftc.teamcode.Util.HiveColor;
 import org.firstinspires.ftc.teamcode.Util.PoseStorage;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 /**
  * BLUE autonomous, two shots, written with Ivy commands:
@@ -82,32 +73,16 @@ public class AutoBlueTwoShotsIvy extends LinearOpMode {
 
     private final Path path4 = Paths.line(shot2, park).linear(shot2, park);
 
-    private Follower follower;
-    private Intake intake;
-    private Shooter shooter;
-    private AprilTagSystem camera;
-    private HiveLocalizer localizer;
-    private final AutoAim autoAim = new AutoAim();
-    private Comands commands;
+    private Robot robot; // all the robot parts
     private FieldDrawer drawer;
 
     @Override
     public void runOpMode() {
         // ===== Setup (INIT) =====
-        follower = Constants.create(hardwareMap);
-        intake = new Intake(hardwareMap);
-        shooter = new Shooter(hardwareMap);
-        CameraCalibrationStore.load();
-        camera = new AprilTagSystem(hardwareMap);
-        localizer = new HiveLocalizer(follower);
-        HiveField.setPedroIsField(true); // the paths are in field coordinates
+        robot = new Robot(hardwareMap);
+        robot.startAuto(HiveColor.BLUE, start); // sets the start position
+        robot.commands.defaultDistanceIn = shootDistanceIn;
         drawer = new FieldDrawer();
-
-        commands = new Comands(shooter, autoAim, intake, follower, localizer, camera);
-        commands.start(HiveColor.BLUE, start); // sets the start position
-        commands.defaultDistanceIn = shootDistanceIn;
-        follower.update();
-        intake.stopperClose();
 
         // Until START: show the paths on the field
         while (!isStarted() && !isStopRequested()) {
@@ -122,21 +97,18 @@ public class AutoBlueTwoShotsIvy extends LinearOpMode {
         Scheduler.schedule(routine());
 
         while (opModeIsActive()) {
-            commands.update(); // runs the commands and moves the robot
-            PoseStorage.fieldPose = localizer.getPose(); // for the TeleOp
+            robot.update(); // runs the commands and moves the robot
+            robot.savePosition(); // for the TeleOp
 
-            telemetry.addData("RPM", "%.0f / %.0f", shooter.getVelocityLeft(), commands.getTargetRPM());
-            telemetry.addData("x / y", "%.1f / %.1f", follower.pose().x(), follower.pose().y());
+            telemetry.addData("RPM", "%.0f / %.0f", robot.shooter.getVelocityLeft(), robot.commands.getTargetRPM());
+            telemetry.addData("x / y", "%.1f / %.1f", robot.follower.pose().x(), robot.follower.pose().y());
             telemetry.update();
-            drawer.drawPaths(follower.pose(), path1, path2, path3, path4);
+            drawer.drawPaths(robot.follower.pose(), path1, path2, path3, path4);
         }
 
         // ===== End: turn everything off =====
-        Scheduler.reset();
-        intake.stopIntake();
-        shooter.stopShooter();
-        follower.stop();
-        camera.stop();
+        robot.follower.stop();
+        robot.stop();
         PoseStorage.save(); // for the TeleOp, also after an app restart
     }
 
@@ -155,7 +127,7 @@ public class AutoBlueTwoShotsIvy extends LinearOpMode {
 
     /** Runs the given command with the intake collecting. */
     private Command collectWhile(Command command) {
-        return deadline(command, commands.collect);
+        return deadline(command, robot.commands.collect);
     }
 
     /** Hold the spot; when at speed and in place, open the stopper and feed for ms. */
@@ -163,23 +135,23 @@ public class AutoBlueTwoShotsIvy extends LinearOpMode {
         return deadline(
                 sequential(
                         waitMs(300),
-                        waitUntil(() -> commands.isAtSpeed() && atSpot(spot)),
-                        commands.openStopper,
+                        waitUntil(() -> robot.commands.isAtSpeed() && atSpot(spot)),
+                        robot.commands.openStopper,
                         waitMs(ms)),
-                commands.shoot,          // these two run until the lines above are done
-                hold(follower, spot));
+                robot.commands.shoot,          // these two run until the lines above are done
+                hold(robot.follower, spot));
     }
 
     /** At the point and facing the right way (within 3 degrees)? */
     private boolean atSpot(Pose spot) {
-        double error = spot.heading() - follower.pose().heading();
+        double error = spot.heading() - robot.follower.pose().heading();
         error = Math.toDegrees(Math.atan2(Math.sin(error), Math.cos(error)));
-        double distance = Math.hypot(spot.x() - follower.pose().x(), spot.y() - follower.pose().y());
+        double distance = Math.hypot(spot.x() - robot.follower.pose().x(), spot.y() - robot.follower.pose().y());
         return distance < arriveToleranceIn && Math.abs(error) < 3;
     }
 
     /** Drive a path; give up after pathMaxMs. */
     private Command drive(Path path) {
-        return race(follow(follower, path), waitMs(pathMaxMs));
+        return race(follow(robot.follower, path), waitMs(pathMaxMs));
     }
 }

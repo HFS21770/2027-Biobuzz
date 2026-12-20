@@ -1,6 +1,7 @@
 
 package org.firstinspires.ftc.teamcode.RobotSystems;
 
+import org.firstinspires.ftc.teamcode.Config.RobotNames;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
@@ -32,7 +33,7 @@ public class AprilTagSystem {
 
         limelight = hardwareMap.get(
                 Limelight3A.class,
-                "limelight"
+                RobotNames.LIMELIGHT
         );
 
         limelight.pipelineSwitch(0);

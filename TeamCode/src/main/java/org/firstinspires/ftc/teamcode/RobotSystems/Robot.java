@@ -21,12 +21,15 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
  *   start():  robot.start(HiveColor.RED, robot.savedStartPose());
  *   loop():   buttons with robot.commands, then robot.drive(gamepad1); robot.update();
  *   stop():   robot.stop();
+ *
+ * In an autonomous: robot.startAuto(HiveColor.RED, startPose) instead of start.
  */
 public class Robot {
 
     public final Follower follower;
     public final Intake intake;
     public final Shooter shooter;
+    public final Leds leds;
     public final AprilTagSystem camera;
     public final HiveLocalizer localizer;
     public final AutoAim autoAim = new AutoAim();
@@ -36,6 +39,7 @@ public class Robot {
     public Robot(HardwareMap hardwareMap) {
         follower = Constants.create(hardwareMap);
         intake = new Intake(hardwareMap);
+        leds = intake.leds; // the intake shows the stopper on it
         shooter = new Shooter(hardwareMap);
         CameraCalibrationStore.load(); // before the camera
         camera = new AprilTagSystem(hardwareMap);
@@ -48,6 +52,14 @@ public class Robot {
         commands.start(alliance, startPose);
         // Field direction that is "away from the driver": 90 for red, 270 for blue
         fieldDrive.setForwardHeading(Math.toRadians(alliance == HiveColor.RED ? 90 : 270));
+    }
+
+    /** Call once in an autonomous: the paths are in field coordinates. */
+    public void startAuto(HiveColor alliance, Pose startPose) {
+        HiveField.setPedroIsField(true);
+        start(alliance, startPose);
+        follower.update();
+        intake.stopperClose();
     }
 
     /** The default start spot: (0, 0), like the test OpModes. */

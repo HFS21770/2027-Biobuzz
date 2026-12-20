@@ -1,6 +1,7 @@
 
 package org.firstinspires.ftc.teamcode.RobotSystems;
 
+import org.firstinspires.ftc.teamcode.Config.RobotNames;
 import org.firstinspires.ftc.teamcode.Config.AutoAimConfig;
 import org.firstinspires.ftc.teamcode.Util.calculateShootPower;
 import com.bylazar.configurables.annotations.Configurable;
@@ -91,9 +92,9 @@ public class Shooter {
 
     public Shooter(HardwareMap hardwareMap) {
 
-        shooterMotorLeft = hardwareMap.get(DcMotorEx.class, "shootLeft");
+        shooterMotorLeft = hardwareMap.get(DcMotorEx.class, RobotNames.SHOOTER_LEFT);
 
-        shooterMotorRight = hardwareMap.get(DcMotorEx.class, "shootRight");
+        shooterMotorRight = hardwareMap.get(DcMotorEx.class, RobotNames.SHOOTER_RIGHT);
 
         shooterMotorLeft.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         shooterMotorRight.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
