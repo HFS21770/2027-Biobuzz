@@ -10,20 +10,12 @@ public class Intake {
 
     Servo stopper;
 
-    Servo flowerRight;
-    Servo flowerLeft;
-
     public final HFSLEDs leds; // red = stopper closed, green = open
 
     public Intake(HardwareMap hardwareMap){
         intakeMotor = hardwareMap.dcMotor.get(HFSConfiguration.INTAKE_MOTOR);
         stopper = hardwareMap.servo.get(HFSConfiguration.STOPPER);
         leds = new HFSLEDs(hardwareMap);
-        flowerRight = hardwareMap.servo.get(HFSConfiguration.FLOWER_RIGHT);
-        flowerLeft = hardwareMap.servo.get(HFSConfiguration.FLOWER_LEFT);
-        flowerLeft.setDirection(Servo.Direction.REVERSE);
-        flowerRight.setPosition(0);
-        flowerLeft.setPosition(0);
         stopperClose();
     }
     public void startIntake(){

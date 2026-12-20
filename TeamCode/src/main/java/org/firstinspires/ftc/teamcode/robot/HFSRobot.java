@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.util.AutoAimConfig;
 import org.firstinspires.ftc.teamcode.util.CameraCalibrationStore;
 import org.firstinspires.ftc.teamcode.util.FieldCentricDrive;
+import org.firstinspires.ftc.teamcode.util.FieldDrawer;
 import org.firstinspires.ftc.teamcode.util.HiveColor;
 import org.firstinspires.ftc.teamcode.util.PoseStorage;
 import org.firstinspires.ftc.teamcode.util.pedro.Constants;
@@ -38,6 +39,8 @@ public class HFSRobot {
     public final HFSCommands commands;
     private final FieldCentricDrive fieldDrive = new FieldCentricDrive();
     private boolean snapTriggerWasDown = false;
+    private final FieldDrawer fieldDrawer = new FieldDrawer();
+    private HiveColor alliance = HiveColor.RED;
     // What the second driver turned on
     private boolean backupShooter = false, backupIntake = false, backupAim = false;
     private boolean backupIntakeWasUsed = false;
@@ -55,6 +58,7 @@ public class HFSRobot {
 
     /** Call once in start(). */
     public void start(HiveColor alliance, Pose startPose) {
+        this.alliance = alliance;
         commands.start(alliance, startPose);
         // Field direction that is "away from the driver": 90 for red, 270 for blue
         fieldDrive.setForwardHeading(Math.toRadians(alliance == HiveColor.RED ? 90 : 270));
@@ -130,8 +134,14 @@ public class HFSRobot {
      *   Right trigger       - set the position from the camera (stand still)
      *   Right bumper        - field-centric on / off
      *   Left stick click    - the direction the robot faces now = forward
+     *   Options             - EMERGENCY STOP (all systems, not the driving)
      */
     public void secondDriver(Gamepad gamepad) {
+        if (gamepad.optionsWasPressed()) {
+            emergencyStop();
+            gamepad.rumble(500);
+        }
+
         // ---------- Shooter ----------
         if (gamepad.yWasPressed()) {
             backupShooter = !backupShooter;
@@ -187,6 +197,33 @@ public class HFSRobot {
         if (gamepad.leftStickButtonWasPressed()) {
             fieldDrive.setForwardHeading(localizer.getPose().heading());
         }
+    }
+
+    /**
+     * Cancels every command and stops the shooter, intake and aim; closes the
+     * stopper. The first driver can keep driving, and turn things on again.
+     */
+    public void emergencyStop() {
+        commands.shoot.cancel();
+        commands.aim.cancel();
+        commands.collect.cancel();
+        commands.openStopper.cancel();
+        commands.reverseIntake.cancel();
+
+        backupShooter = false;
+        backupIntake = false;
+        backupIntakeWasUsed = false;
+        backupAim = false;
+
+        shooter.stopShooter();
+        intake.stopIntake();
+        intake.stopperClose();
+        autoAim.turn(false, follower, localizer, localizer.getPose(), 0, 0);
+    }
+
+    /** Draws the robot and the aim on the Panels field. */
+    public void draw() {
+        fieldDrawer.draw(localizer.getPose(), alliance, autoAim);
     }
 
     /** Runs the commands and moves the robot. Call at the end of every loop. */

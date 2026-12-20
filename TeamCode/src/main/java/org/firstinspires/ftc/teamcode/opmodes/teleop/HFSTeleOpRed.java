@@ -67,6 +67,7 @@ public class HFSTeleOpRed extends OpMode {
         robot.update();
         robot.secondDriver(gamepad2); // backup, after the commands
         robot.savePosition();
+        robot.draw(); // the field in Panels
     }
 
     @Override

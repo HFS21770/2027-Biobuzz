@@ -22,8 +22,6 @@ public final class HFSConfiguration {
     // Intake
     public static final String INTAKE_MOTOR = "intakeMotor";
     public static final String STOPPER = "stopper";
-    public static final String FLOWER_LEFT = "flowerLeft";
-    public static final String FLOWER_RIGHT = "flowerRight";
 
     // Sensors and lights
     public static final String LIMELIGHT = "limelight";

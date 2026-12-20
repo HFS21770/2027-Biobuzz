@@ -83,6 +83,8 @@ public class HFSTeleOpTest extends OpMode {
         robot.update();
         robot.secondDriver(gamepad2); // backup, after the commands
 
+        robot.draw(); // the field in Panels
+
         // ---------- Telemetry ----------
         Pose pose = robot.localizer.getPose();
         telemetry.addData("Alliance", alliance);
