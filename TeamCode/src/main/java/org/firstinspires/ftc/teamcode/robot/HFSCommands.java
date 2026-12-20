@@ -196,6 +196,8 @@ public class HFSCommands {
 
     public void resetAim() { aimOffsetDeg = 0; }
 
+    public void resetRPM() { rpmOffset = 0; }
+
     /** Which CELL to lock: auto / audience / far. */
     public void cycleCell() {
         cellChoice = cellChoice == CellChoice.AUTO ? CellChoice.AUDIENCE

@@ -37,6 +37,10 @@ public class HFSRobot {
     public final AutoAim autoAim = new AutoAim();
     public final HFSCommands commands;
     private final FieldCentricDrive fieldDrive = new FieldCentricDrive();
+    private boolean snapTriggerWasDown = false;
+    // What the second driver turned on
+    private boolean backupShooter = false, backupIntake = false, backupAim = false;
+    private boolean backupIntakeWasUsed = false;
 
     public HFSRobot(HardwareMap hardwareMap) {
         follower = Constants.create(hardwareMap);
@@ -95,9 +99,93 @@ public class HFSRobot {
         DrivePowers drive = fieldDrive.drive(-gamepad.left_stick_x, gamepad.left_stick_y,
                 gamepad.right_stick_x, localizer.getPose().heading(), speed);
         // while aiming, the aim command turns the robot and uses these to drive
+        // Field-centric off: forward is where the robot faces
+        if (!fieldDrive.isEnabled()) {
+            drive = new DrivePowers(-gamepad.left_stick_y * speed, -gamepad.left_stick_x * speed, drive.turn());
+        }
         commands.setSticks(drive.forward(), drive.strafe());
         if (!commands.aim.isScheduled()) {
-            follower.manual(drive.forward(), drive.strafe(), drive.turn());
+            double turn = drive.turn();
+            if (backupAim) { // the second driver's aim, without a command
+                Double aimTurn = autoAim.turn(true, follower, localizer, localizer.getPose(),
+                        drive.forward(), drive.strafe());
+                if (aimTurn != null) turn = aimTurn;
+            }
+            follower.manual(drive.forward(), drive.strafe(), turn);
+        }
+    }
+
+    /**
+     * Second driver (gamepad2): a backup that runs every system DIRECTLY,
+     * without Ivy commands. Call it after update(), so it has the last word.
+     *
+     *   Y (triangle)        - shooter on / off
+     *   X (square)          - aim on / off
+     *   A (cross)           - intake on / off
+     *   B (circle, hold)    - reverse intake
+     *   Left trigger (hold) - open the stopper (no speed check)
+     *   D-pad up / down     - shooter RPM +/-
+     *   D-pad left / right  - aim a bit left / right
+     *   Back                - reset both offsets
+     *   Right trigger       - set the position from the camera (stand still)
+     *   Right bumper        - field-centric on / off
+     *   Left stick click    - the direction the robot faces now = forward
+     */
+    public void secondDriver(Gamepad gamepad) {
+        // ---------- Shooter ----------
+        if (gamepad.yWasPressed()) {
+            backupShooter = !backupShooter;
+            if (!backupShooter && !commands.shoot.isScheduled()) shooter.stopShooter();
+        }
+        if (backupShooter && !commands.shoot.isScheduled()) {
+            shooter.setRPM(commands.getTargetRPM());
+        }
+
+        // ---------- Intake ----------
+        if (gamepad.aWasPressed()) backupIntake = !backupIntake;
+        boolean reverse = gamepad.b;
+        boolean intakeUsed = reverse || (backupIntake && !commands.reverseIntake.isScheduled());
+        if (reverse) {
+            intake.reversIntake();
+        } else if (intakeUsed) {
+            intake.startIntake();
+        } else if (backupIntakeWasUsed) {
+            // just released: go back to what the first driver asked for
+            if (commands.reverseIntake.isScheduled()) intake.reversIntake();
+            else if (commands.collect.isScheduled() || commands.shoot.isScheduled()) intake.startIntake();
+            else intake.stopIntake();
+        }
+        backupIntakeWasUsed = intakeUsed;
+
+        // ---------- Stopper (the TeleOp closes it when released) ----------
+        if (gamepad.left_trigger > 0.5) intake.stopperOpen();
+
+        // ---------- Aim (drive() does the turning) ----------
+        if (gamepad.xWasPressed()) {
+            backupAim = !backupAim;
+            if (!backupAim) autoAim.turn(false, follower, localizer, localizer.getPose(), 0, 0);
+        }
+
+        // ---------- Settings ----------
+        if (gamepad.dpadUpWasPressed()) commands.changeRPM(AutoAimConfig.rpmStep);
+        if (gamepad.dpadDownWasPressed()) commands.changeRPM(-AutoAimConfig.rpmStep);
+        if (gamepad.dpadLeftWasPressed()) commands.changeAim(AutoAimConfig.aimOffsetStepDeg);
+        if (gamepad.dpadRightWasPressed()) commands.changeAim(-AutoAimConfig.aimOffsetStepDeg);
+        if (gamepad.backWasPressed()) {
+            commands.resetAim();
+            commands.resetRPM();
+        }
+
+        boolean trigger = gamepad.right_trigger > 0.5;
+        if (trigger && !snapTriggerWasDown) commands.snapPosition();
+        snapTriggerWasDown = trigger;
+
+        if (gamepad.rightBumperWasPressed()) {
+            fieldDrive.toggle();
+            gamepad.rumbleBlips(fieldDrive.isEnabled() ? 2 : 1); // 2 = field-centric
+        }
+        if (gamepad.leftStickButtonWasPressed()) {
+            fieldDrive.setForwardHeading(localizer.getPose().heading());
         }
     }
 

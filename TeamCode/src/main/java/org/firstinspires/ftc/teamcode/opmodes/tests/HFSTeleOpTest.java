@@ -59,10 +59,12 @@ public class HFSTeleOpTest extends OpMode {
             else robot.commands.collect.schedule();
         }
 
-        // Left trigger (hold): open the stopper when the shooter is at speed
-        if (gamepad1.left_trigger > 0.5 && robot.commands.shoot.isScheduled() && robot.commands.isAtSpeed()) {
+        // Left trigger (hold): open the stopper when the shooter is at speed.
+        // The second driver's left trigger opens it too (see HFSRobot.secondDriver).
+        boolean ready = robot.commands.shoot.isScheduled() && robot.commands.isAtSpeed();
+        if (gamepad1.left_trigger > 0.5 && ready) {
             robot.commands.openStopper.schedule();
-        } else if (gamepad1.left_trigger <= 0.5) {
+        } else if (gamepad1.left_trigger <= 0.5 && gamepad2.left_trigger <= 0.5) {
             robot.intake.stopperClose();
         }
 
@@ -79,6 +81,7 @@ public class HFSTeleOpTest extends OpMode {
 
         robot.drive(gamepad1);
         robot.update();
+        robot.secondDriver(gamepad2); // backup, after the commands
 
         // ---------- Telemetry ----------
         Pose pose = robot.localizer.getPose();
