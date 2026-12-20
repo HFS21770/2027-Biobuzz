@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes.auto;
+package org.firstinspires.ftc.teamcode.opmodes.auto.old;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.api.PoseFactory;
@@ -25,12 +25,12 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
 import org.firstinspires.ftc.teamcode.util.pedro.Constants;
 
 /**
- * RED autonomous, two shots: shoot, collect at the wall, shoot on the far side, park.
+ * BLUE autonomous, two shots: shoot, collect at the wall, shoot on the far side, park.
  */
 @Configurable
 @Disabled // replaced by the Ivy version
-@Autonomous(name = "Auto RED 2 shots", group = "Autonomous")
-public class AutoRedTwoShots extends LinearOpMode {
+@Autonomous(name = "Old Auto BLUE 2 shots", group = "Autonomous")
+public class AutoBlueTwoShotsOld extends LinearOpMode {
 
     // ===== Settings (can also be changed in Panels) =====
     public static double firstShotMs = 4000;   // how long it shoots before driving on (first shot)
@@ -41,7 +41,7 @@ public class AutoRedTwoShots extends LinearOpMode {
     public static double shootDistanceIn = 44.7; // shot distance if the camera sees nothing (inches)
 
     // ===== Points: (x, y, heading in degrees) =====
-    private final PoseFactory pose = PoseFactory.degrees();
+    private final PoseFactory pose = PoseFactory.degrees().mirrorX(70.75); // the RED points, mirrored: x -> 141.5 - x, heading -> 180 - heading
 
     private final Pose start = pose.of(56, 9, 270);
     private final Pose shot1 = pose.of(56, 14, 270);
@@ -98,7 +98,7 @@ public class AutoRedTwoShots extends LinearOpMode {
         // Until START: show the paths on the field
         while (!isStarted() && !isStopRequested()) {
             drawer.drawPaths(start, path1, path2, path3, path4);
-            telemetry.addLine("Auto RED 2 shots ready");
+            telemetry.addLine("Auto BLUE 2 shots ready");
             telemetry.update();
             sleep(100);
         }
@@ -164,7 +164,7 @@ public class AutoRedTwoShots extends LinearOpMode {
         ElapsedTime timer = new ElapsedTime();
         while (opModeIsActive()) {
             camera.update();
-            HiveTarget target = camera.getCell(HiveColor.RED, CellChoice.AUTO);
+            HiveTarget target = camera.getCell(HiveColor.BLUE, CellChoice.AUTO);
             if (target != null) {
                 // first reading is taken as is, later ones are smoothed
                 distance = cameraSaw ? distance + 0.3 * (target.distanceIn - distance) : target.distanceIn;

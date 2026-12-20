@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes.auto;
+package org.firstinspires.ftc.teamcode.opmodes.auto.old;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.api.PoseFactory;
@@ -29,8 +29,8 @@ import org.firstinspires.ftc.teamcode.util.pedro.Constants;
  */
 @Configurable
 @Disabled // replaced by the Ivy version
-@Autonomous(name = "Auto BLUE", group = "Autonomous")
-public class AutoBlue extends LinearOpMode {
+@Autonomous(name = "Old Auto BLUE", group = "Autonomous")
+public class AutoBlueOld extends LinearOpMode {
 
     // ===== Settings (can also be changed in Panels) =====
     public static double feedMs = 4000;       // how long balls are fed into the shooter

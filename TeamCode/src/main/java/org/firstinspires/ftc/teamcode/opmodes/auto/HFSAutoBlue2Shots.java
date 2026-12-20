@@ -25,12 +25,12 @@ import org.firstinspires.ftc.teamcode.util.HiveColor;
 import org.firstinspires.ftc.teamcode.util.PoseStorage;
 
 /**
- * BLUE autonomous, two shots, written with Ivy commands:
- * shoot, collect at the wall, shoot on the far side, park. Same route as AutoRedTwoShots.
+ * BLUE autonomous, two shots:
+ * shoot, collect at the wall, shoot on the far side, park. Same route as old/AutoRedTwoShotsOld.
  */
 @Configurable
-@Autonomous(name = "Auto BLUE 2 shots (Ivy)", group = "Autonomous", preselectTeleOp = "00 TeleOp Blue")
-public class AutoBlueTwoShotsIvy extends LinearOpMode {
+@Autonomous(name = "Auto Blue 2 Shots", group = "Autonomous", preselectTeleOp = "00 TeleOp Blue")
+public class HFSAutoBlue2Shots extends LinearOpMode {
 
     // ===== Settings (can also be changed in Panels) =====
     public static double firstShotMs = 4000;   // how long balls are fed (first shot)
@@ -87,7 +87,7 @@ public class AutoBlueTwoShotsIvy extends LinearOpMode {
         // Until START: show the paths on the field
         while (!isStarted() && !isStopRequested()) {
             drawer.drawPaths(start, path1, path2, path3, path4);
-            telemetry.addLine("Auto BLUE 2 shots (Ivy) ready");
+            telemetry.addLine("Auto Blue 2 Shots ready");
             telemetry.update();
             sleep(100);
         }

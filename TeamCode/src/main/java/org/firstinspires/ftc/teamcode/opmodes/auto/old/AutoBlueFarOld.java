@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes.auto;
+package org.firstinspires.ftc.teamcode.opmodes.auto.old;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.api.PoseFactory;
@@ -6,16 +6,15 @@ import com.pedropathing.api.Paths;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
-import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.eventloop.opmode.OpModeRegistrar;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.util.AutoAimConfig;
 import org.firstinspires.ftc.teamcode.util.CameraCalibrationStore;
 import org.firstinspires.ftc.teamcode.robot.AprilTagSystem;
-import org.firstinspires.ftc.teamcode.robot.AprilTagSystem.CellChoice;
 import org.firstinspires.ftc.teamcode.robot.AprilTagSystem.HiveTarget;
 import org.firstinspires.ftc.teamcode.robot.Intake;
 import org.firstinspires.ftc.teamcode.robot.Shooter;
@@ -25,61 +24,45 @@ import org.firstinspires.ftc.teamcode.util.PoseStorage;
 import org.firstinspires.ftc.teamcode.util.pedro.Constants;
 
 /**
- * BLUE autonomous, two shots: shoot, collect at the wall, shoot on the far side, park.
+ * BLUE autonomous from the FAR side: drive up, wait until the CELL in front of
+ * the robot is up (the HIVE tipped), shoot, park.
  */
 @Configurable
 @Disabled // replaced by the Ivy version
-@Autonomous(name = "Auto BLUE 2 shots", group = "Autonomous")
-public class AutoBlueTwoShots extends LinearOpMode {
+@Autonomous(name = "Old Auto BLUE far side", group = "Autonomous", preselectTeleOp = "00 TeleOp Blue")
+public class AutoBlueFarOld extends LinearOpMode {
+
 
     // ===== Settings (can also be changed in Panels) =====
-    public static double firstShotMs = 4000;   // how long it shoots before driving on (first shot)
-    public static double secondShotMs = 6000;  // how long it shoots before driving on (second shot)
-    public static double pathMaxMs = 10000;   // give up on a path after this
+    public static double feedMs = 4000;       // how long balls are fed into the shooter
+    public static double pathMaxMs = 7000;    // give up on a path after this
     public static double arriveToleranceIn = 3; // how close counts as arrived
-    public static double waitAtWallMs = 2000;  // wait at the collect point
-    public static double shootDistanceIn = 44.7; // shot distance if the camera sees nothing (inches)
+    public static double hiveUpMinIn = 41;    // tag height above this = the CELL is up
+    public static double hiveStableMs = 500;  // it must stay up this long before shooting
+    public static double parkAtMs = 28000;    // time since START: stop waiting / shooting and go park
+    public static double shootDistanceIn = 42.6; // shot distance if the camera sees nothing (inches)
 
     // ===== Points: (x, y, heading in degrees) =====
     private final PoseFactory pose = PoseFactory.degrees().mirrorX(70.75); // the RED points, mirrored: x -> 141.5 - x, heading -> 180 - heading
 
-    private final Pose start = pose.of(56, 9, 270);
-    private final Pose shot1 = pose.of(56, 14, 270);
+    private final Pose start = pose.of(60, 133, 90);
+    private final Pose shot = pose.of(60, 128, 90);
 
-    private final Pose wallStart = pose.of(56, 14, 180);
-    private final Pose wallControl = pose.of(40, 7, 0);
-    private final Pose wall = pose.of(9, 7, 180);
-
-    private final Pose cross1 = pose.of(37.7926, 15.1091, 0);
-    private final Pose cross2 = pose.of(19.1451, 54.3956, 0);
-    private final Pose cross3 = pose.of(22.7787, 96.8362, 0);
-    private final Pose shot2 = pose.of(55.9193, 122, 90);
-    private final Pose face180 = pose.of(0, 0, 180); // only the heading is used
-    private final Pose face90 = pose.of(0, 0, 90);   // only the heading is used
-
-    private final Pose park = pose.of(11.7444, 121.6636, 90);
+    private final Pose parkStart = pose.of(60, 128, 0);
+    private final Pose park = pose.of(11.7444, 121.6636, 0);
 
     // ===== Paths =====
-    // line = straight. curve = curve (the middle points "pull" it).
-    // constant = same heading all the way. linear = turns gradually from one heading to another.
-    private final Path path1 = Paths.line(start, shot1).linear(start, shot1);
+    // line = straight. constant = same heading all the way.
+    private final Path path1 = Paths.line(start, shot).linear(start, shot);
 
-    private final Path path2 = Paths.curve(wallStart, wallControl, wall).constant(wall);
-
-    // Far side: 180 at first, turns to 90 between 20% and 50% of the way
-    private final Path path3 = Paths.curve(wall, cross1, cross2, cross3, shot2).heading(
-            Interpolator.piecewise()
-                    .until(0.2, Interpolator.linear(face180, face180))
-                    .until(0.5, Interpolator.linear(face180, face90))
-                    .until(1, Interpolator.linear(face90, face90)));
-
-    private final Path path4 = Paths.line(shot2, park).linear(shot2, park);
+    private final Path path2 = Paths.line(parkStart, park).constant(park);
 
     private Follower follower;   // driving (Pedro)
     private Intake intake;
     private Shooter shooter;
     private AprilTagSystem camera;
     private FieldDrawer drawer;  // field drawing in Panels
+    private final ElapsedTime autoTimer = new ElapsedTime(); // time since START
 
     @Override
     public void runOpMode() {
@@ -97,27 +80,19 @@ public class AutoBlueTwoShots extends LinearOpMode {
 
         // Until START: show the paths on the field
         while (!isStarted() && !isStopRequested()) {
-            drawer.drawPaths(start, path1, path2, path3, path4);
-            telemetry.addLine("Auto BLUE 2 shots ready");
+            drawer.drawPaths(start, path1, path2);
+            telemetry.addLine("Auto BLUE far side ready");
             telemetry.update();
             sleep(100);
         }
         if (isStopRequested()) return;
+        autoTimer.reset();
 
         // ===== The autonomous: one line per action =====
-        intake.startIntake();
-        drive(path1);              // to the first shoot spot
-        shoot(shot1, firstShotMs);
+        drive(path1);              // to the shoot spot
+        shoot(shot);               // waits for the HIVE first
 
-        intake.startIntake();      // collect
-        drive(path2);              // to the wall
-        waitMs(waitAtWallMs);
-
-        drive(path3);              // to the second shoot spot
-        shoot(shot2, secondShotMs);
-
-        intake.startIntake();
-        drive(path4);              // park
+        drive(path2);              // park
 
         // ===== End: turn everything off =====
         intake.stopIntake();
@@ -139,39 +114,39 @@ public class AutoBlueTwoShots extends LinearOpMode {
         } while (opModeIsActive() && follower.isBusy() && timer.milliseconds() < pathMaxMs);
     }
 
-    /** Wait in place (milliseconds). */
-    private void waitMs(double ms) {
-        ElapsedTime timer = new ElapsedTime();
-        while (opModeIsActive() && timer.milliseconds() < ms) {
-            update();
-        }
-    }
-
-    /** Hold the point and heading, spin up the shooter, and shoot. */
-    private void shoot(Pose spot, double feedMs) {
+    /** Hold the point and heading, spin up, wait for the HIVE, and shoot. */
+    private void shoot(Pose spot) {
         if (!opModeIsActive()) return;
 
         intake.stopperClose();
-        intake.startIntake();
         follower.hold(spot);
 
         double distance = shootDistanceIn;
         double rpm = Shooter.rpmForDistance(distance);
         boolean cameraSaw = false;
 
-        // Step 1: open the stopper only when the shooter is at speed, the robot is at
-        // the point and facing the right way. No time limit (the intake is already on).
+        // Step 1: intake and shooter stay off until the far CELL comes up (the HIVE
+        // tipped). Then spin up, and open the stopper when at speed and in place.
+        boolean tipped = false; // stays true once seen, even if the camera loses the tags
         ElapsedTime timer = new ElapsedTime();
+        ElapsedTime upTimer = new ElapsedTime(); // how long the CELL has been up
         while (opModeIsActive()) {
             camera.update();
-            HiveTarget target = camera.getCell(HiveColor.BLUE, CellChoice.AUTO);
+            HiveTarget target = camera.getCluster(HiveColor.BLUE, false); // far CELL only
             if (target != null) {
                 // first reading is taken as is, later ones are smoothed
                 distance = cameraSaw ? distance + 0.3 * (target.distanceIn - distance) : target.distanceIn;
                 cameraSaw = true;
             }
             rpm = Shooter.rpmForDistance(distance);
-            shooter.setRPM(rpm);
+            // No tags or a low CELL restarts the "up" timer
+            if (target == null || target.upIn < hiveUpMinIn) upTimer.reset();
+            if (upTimer.milliseconds() > hiveStableMs) tipped = true;
+
+            if (tipped) {
+                intake.startIntake();
+                shooter.setRPM(rpm);
+            }
             update();
 
             // heading error in degrees (-180 to 180)
@@ -181,13 +156,22 @@ public class AutoBlueTwoShots extends LinearOpMode {
             boolean atSpeed = shooter.isAtSpeed(rpm, AutoAimConfig.rpmTolerancePercent);
             boolean atPoint = Math.hypot(spot.x() - follower.pose().x(),
                     spot.y() - follower.pose().y()) < arriveToleranceIn;
-            if (atSpeed && atPoint && Math.abs(error) < 3 && timer.milliseconds() > 300) break;
+            telemetry.addData("CELL height in", target == null ? "no tags" : String.format("%.1f", target.upIn));
+
+            if (atSpeed && atPoint && Math.abs(error) < 3 && tipped) break;
+
+            if (autoTimer.milliseconds() > parkAtMs) { // give up, do not shoot
+                intake.stopIntake();
+                shooter.stopShooter();
+                return;
+            }
         }
 
         // Step 2: open the stopper and feed
         intake.stopperOpen();
         timer.reset();
-        while (opModeIsActive() && timer.milliseconds() < feedMs) {
+        while (opModeIsActive() && timer.milliseconds() < feedMs
+                && autoTimer.milliseconds() < parkAtMs) { // stop shooting to park
             shooter.setRPM(rpm);
             update();
         }
@@ -201,7 +185,7 @@ public class AutoBlueTwoShots extends LinearOpMode {
     private void update() {
         follower.update();
         PoseStorage.fieldPose = follower.pose(); // for the TeleOp
-        drawer.drawPaths(follower.pose(), path1, path2, path3, path4);
+        drawer.drawPaths(follower.pose(), path1, path2);
         telemetry.addData("x / y", "%.1f / %.1f", follower.pose().x(), follower.pose().y());
         telemetry.addData("Heading", Math.toDegrees(follower.pose().heading()));
         telemetry.addData("RPM", "%.0f / %.0f", shooter.getVelocityLeft(), shooter.getVelocityRight());

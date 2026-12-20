@@ -25,12 +25,12 @@ import org.firstinspires.ftc.teamcode.util.HiveColor;
 import org.firstinspires.ftc.teamcode.util.PoseStorage;
 
 /**
- * BLUE autonomous, one shot, written with Ivy commands:
- * shoot, collect at the wall, park. Same route as AutoRed.
+ * RED autonomous, one shot:
+ * shoot, collect at the wall, park. Same route as old/AutoRedOld.
  */
 @Configurable
-@Autonomous(name = "Auto BLUE (Ivy)", group = "Autonomous", preselectTeleOp = "00 TeleOp Blue")
-public class AutoBlueIvy extends LinearOpMode {
+@Autonomous(name = "Auto Red 1 Shot", group = "Autonomous", preselectTeleOp = "00 TeleOp Red")
+public class HFSAutoRed extends LinearOpMode {
 
     // ===== Settings (can also be changed in Panels) =====
     public static double feedMs = 4000;       // how long balls are fed into the shooter
@@ -40,7 +40,7 @@ public class AutoBlueIvy extends LinearOpMode {
     public static double shootDistanceIn = 44.7; // shot distance if the camera sees nothing (inches)
 
     // ===== Points: (x, y, heading in degrees) =====
-    private final PoseFactory pose = PoseFactory.degrees().mirrorX(70.75); // the RED points, mirrored: x -> 141.5 - x, heading -> 180 - heading
+    private final PoseFactory pose = PoseFactory.degrees();
 
     private final Pose start = pose.of(56, 9, 270);
     private final Pose shot1 = pose.of(56, 14, 270);
@@ -74,14 +74,14 @@ public class AutoBlueIvy extends LinearOpMode {
     public void runOpMode() {
         // ===== Setup (INIT) =====
         robot = new HFSRobot(hardwareMap);
-        robot.startAuto(HiveColor.BLUE, start); // sets the start position
+        robot.startAuto(HiveColor.RED, start); // sets the start position
         robot.commands.defaultDistanceIn = shootDistanceIn;
         drawer = new FieldDrawer();
 
         // Until START: show the paths on the field
         while (!isStarted() && !isStopRequested()) {
             drawer.drawPaths(start, path1, path2, path3);
-            telemetry.addLine("Auto BLUE (Ivy) ready");
+            telemetry.addLine("Auto Red 1 Shot ready");
             telemetry.update();
             sleep(100);
         }

@@ -28,13 +28,13 @@ import org.firstinspires.ftc.teamcode.util.HiveColor;
 import org.firstinspires.ftc.teamcode.util.PoseStorage;
 
 /**
- * RED autonomous from the FAR side, written with Ivy commands.
+ * RED autonomous from the FAR side.
  * Drive up, wait until the CELL in front of the robot is up (the HIVE tipped),
- * shoot, park. Same route as AutoRedFar.
+ * shoot, park. Same route as old/AutoRedFarOld.
  */
 @Configurable
-@Autonomous(name = "Auto RED far side (Ivy)", group = "Autonomous", preselectTeleOp = "00 TeleOp Red")
-public class AutoRedFarIvy extends LinearOpMode {
+@Autonomous(name = "Auto Red Far", group = "Autonomous", preselectTeleOp = "00 TeleOp Red")
+public class HFSAutoRedFar extends LinearOpMode {
 
     // ===== Settings (can also be changed in Panels) =====
     public static double feedMs = 4000;       // how long balls are fed into the shooter
@@ -76,7 +76,7 @@ public class AutoRedFarIvy extends LinearOpMode {
         // Until START: show the paths on the field
         while (!isStarted() && !isStopRequested()) {
             drawer.drawPaths(start, path1, path2);
-            telemetry.addLine("Auto RED far side (Ivy) ready");
+            telemetry.addLine("Auto Red Far ready");
             telemetry.update();
             sleep(100);
         }

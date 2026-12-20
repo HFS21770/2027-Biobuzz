@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.opmodes.auto;
+package org.firstinspires.ftc.teamcode.opmodes.auto.old;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.api.PoseFactory;
@@ -29,8 +29,8 @@ import org.firstinspires.ftc.teamcode.util.pedro.Constants;
  */
 @Configurable
 @Disabled // replaced by the Ivy version
-@Autonomous(name = "Auto RED far side", group = "Autonomous", preselectTeleOp = "BioBuzz TeleOp (Auto-Aim)")
-public class AutoRedFar extends LinearOpMode {
+@Autonomous(name = "Old Auto RED far side", group = "Autonomous", preselectTeleOp = "BioBuzz TeleOp (Auto-Aim)")
+public class AutoRedFarOld extends LinearOpMode {
 
 
     // ===== Settings (can also be changed in Panels) =====

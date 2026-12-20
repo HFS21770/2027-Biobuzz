@@ -25,18 +25,19 @@ import org.firstinspires.ftc.teamcode.util.HiveColor;
 import org.firstinspires.ftc.teamcode.util.PoseStorage;
 
 /**
- * RED autonomous, one shot, written with Ivy commands:
- * shoot, collect at the wall, park. Same route as AutoRed.
+ * RED autonomous, two shots:
+ * shoot, collect at the wall, shoot on the far side, park. Same route as old/AutoRedTwoShotsOld.
  */
 @Configurable
-@Autonomous(name = "Auto RED (Ivy)", group = "Autonomous", preselectTeleOp = "00 TeleOp Red")
-public class AutoRedIvy extends LinearOpMode {
+@Autonomous(name = "Auto Red 2 Shots", group = "Autonomous", preselectTeleOp = "00 TeleOp Red")
+public class HFSAutoRed2Shots extends LinearOpMode {
 
     // ===== Settings (can also be changed in Panels) =====
-    public static double feedMs = 4000;       // how long balls are fed into the shooter
-    public static double pathMaxMs = 7000;    // give up on a path after this
+    public static double firstShotMs = 4000;   // how long balls are fed (first shot)
+    public static double secondShotMs = 6000;  // how long balls are fed (second shot)
+    public static double pathMaxMs = 10000;    // give up on a path after this
     public static double arriveToleranceIn = 3; // how close counts as arrived
-    public static double waitAtWallMs = 1000; // wait at the collect point
+    public static double waitAtWallMs = 2000;  // wait at the collect point
     public static double shootDistanceIn = 44.7; // shot distance if the camera sees nothing (inches)
 
     // ===== Points: (x, y, heading in degrees) =====
@@ -49,23 +50,28 @@ public class AutoRedIvy extends LinearOpMode {
     private final Pose wallControl = pose.of(40, 7, 0);
     private final Pose wall = pose.of(9, 7, 180);
 
-    private final Pose park = pose.of(12, 90, 270);
-    private final Pose parkControl1 = pose.of(37.7926, 15.1091, 0);
-    private final Pose parkControl2 = pose.of(19.1451, 54.3956, 0);
+    private final Pose cross1 = pose.of(37.7926, 15.1091, 0);
+    private final Pose cross2 = pose.of(19.1451, 54.3956, 0);
+    private final Pose cross3 = pose.of(22.7787, 96.8362, 0);
+    private final Pose shot2 = pose.of(55.9193, 122, 90);
     private final Pose face180 = pose.of(0, 0, 180); // only the heading is used
-    private final Pose face270 = pose.of(0, 0, 270); // only the heading is used
+    private final Pose face90 = pose.of(0, 0, 90);   // only the heading is used
+
+    private final Pose park = pose.of(11.7444, 121.6636, 90);
 
     // ===== Paths =====
     private final Path path1 = Paths.line(start, shot1).linear(start, shot1);
 
     private final Path path2 = Paths.curve(wallStart, wallControl, wall).constant(wall);
 
-    // Park: 180 at first, turns to 270 between 20% and 50% of the way
-    private final Path path3 = Paths.curve(wall, parkControl1, parkControl2, park).heading(
+    // Far side: 180 at first, turns to 90 between 20% and 50% of the way
+    private final Path path3 = Paths.curve(wall, cross1, cross2, cross3, shot2).heading(
             Interpolator.piecewise()
                     .until(0.2, Interpolator.linear(face180, face180))
-                    .until(0.5, Interpolator.linear(face180, face270))
-                    .until(1, Interpolator.linear(face270, face270)));
+                    .until(0.5, Interpolator.linear(face180, face90))
+                    .until(1, Interpolator.linear(face90, face90)));
+
+    private final Path path4 = Paths.line(shot2, park).linear(shot2, park);
 
     private HFSRobot robot; // all the robot parts
     private FieldDrawer drawer;
@@ -80,8 +86,8 @@ public class AutoRedIvy extends LinearOpMode {
 
         // Until START: show the paths on the field
         while (!isStarted() && !isStopRequested()) {
-            drawer.drawPaths(start, path1, path2, path3);
-            telemetry.addLine("Auto RED (Ivy) ready");
+            drawer.drawPaths(start, path1, path2, path3, path4);
+            telemetry.addLine("Auto Red 2 Shots ready");
             telemetry.update();
             sleep(100);
         }
@@ -97,7 +103,7 @@ public class AutoRedIvy extends LinearOpMode {
             telemetry.addData("RPM", "%.0f / %.0f", robot.shooter.getVelocityLeft(), robot.commands.getTargetRPM());
             telemetry.addData("x / y", "%.1f / %.1f", robot.follower.pose().x(), robot.follower.pose().y());
             telemetry.update();
-            drawer.drawPaths(robot.follower.pose(), path1, path2, path3);
+            drawer.drawPaths(robot.follower.pose(), path1, path2, path3, path4);
         }
 
         // ===== End: turn everything off =====
@@ -109,14 +115,19 @@ public class AutoRedIvy extends LinearOpMode {
     /** The whole autonomous, step by step. */
     private Command routine() {
         return sequential(
-                drive(path1),                  // to the shoot spot
-                shoot(shot1, feedMs),                 // shoot the preload
-                deadline(                      // collecting runs until the park path ends
-                        sequential(
-                                drive(path2),              // to the wall
-                                waitMs(waitAtWallMs),
-                                drive(path3)),             // park
-                        robot.commands.collect));
+                collectWhile(drive(path1)),    // to the first shoot spot
+                shoot(shot1, firstShotMs),
+                collectWhile(sequential(       // collect at the wall, then to the second spot
+                        drive(path2),
+                        waitMs(waitAtWallMs),
+                        drive(path3))),
+                shoot(shot2, secondShotMs),
+                collectWhile(drive(path4)));   // park
+    }
+
+    /** Runs the given command with the intake collecting. */
+    private Command collectWhile(Command command) {
+        return deadline(command, robot.commands.collect);
     }
 
     /** Hold the spot; when at speed and in place, open the stopper and feed for ms. */
