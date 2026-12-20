@@ -26,6 +26,8 @@ import org.firstinspires.ftc.teamcode.util.pedro.Constants;
  */
 public class HFSRobot {
 
+    private static final double SLOW_DRIVE = 0.5; // drive power while the right bumper is held
+
     public final Follower follower;
     public final Intake intake;
     public final Shooter shooter;
@@ -87,10 +89,11 @@ public class HFSRobot {
                 HiveField.pedroToFieldY(pose.y()), pose.heading());
     }
 
-    /** Field-centric driving with the sticks. Call after the buttons. */
+    /** Field-centric driving with the sticks (right bumper = slow). Call after the buttons. */
     public void drive(Gamepad gamepad) {
+        double speed = gamepad.right_bumper ? SLOW_DRIVE : 1.0;
         DrivePowers drive = fieldDrive.drive(-gamepad.left_stick_x, gamepad.left_stick_y,
-                gamepad.right_stick_x, localizer.getPose().heading(), 1.0);
+                gamepad.right_stick_x, localizer.getPose().heading(), speed);
         // while aiming, the aim command turns the robot and uses these to drive
         commands.setSticks(drive.forward(), drive.strafe());
         if (!commands.aim.isScheduled()) {
