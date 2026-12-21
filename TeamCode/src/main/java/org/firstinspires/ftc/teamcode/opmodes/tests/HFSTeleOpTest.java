@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.pedropathing.math.Pose;
 
 import org.firstinspires.ftc.teamcode.robot.HFSRobot;
+import org.firstinspires.ftc.teamcode.robot.Shooter;
 import org.firstinspires.ftc.teamcode.util.HiveColor;
 
 /**
@@ -55,6 +56,10 @@ public class HFSTeleOpTest extends OpMode {
         telemetry.addData("RPM", "%.0f / %.0f (%+.0f)", robot.shooter.getVelocityLeft(),
                 robot.commands.getTargetRPM(), robot.commands.getRpmOffset());
         telemetry.addData("At speed", robot.commands.isAtSpeed());
+        double[] curve = Shooter.shotCurveParameters();
+        telemetry.addData("RPM curve a / b / c / d0", "%.1f / %.1f / %.4f / %.1f",
+                curve[0], curve[1], curve[2], curve[3]);
+        telemetry.addData("RPM curve R2", Shooter.shotCurveRSquared());
         telemetry.addData("Aim", robot.commands.aim.isScheduled() ? robot.autoAim.getSource() : "off");
         telemetry.addData("Aim offset deg", robot.commands.getAimOffsetDeg());
         telemetry.addData("Collecting", robot.commands.collect.isScheduled());

@@ -21,7 +21,7 @@ public class Shooter {
 
     // ===== RPM by distance =====
     // Every Shot Tuning measurement: {distance to the CELL in inches, RPM}.
-    // To add one, just add a line; the polynomial is rebuilt from this list.
+    // To add one, just add a line; the curve is refitted from this list.
     // 38.9 and 41.4 were lowered (from 1650 and 1425) after test shots went LONG
     private static final double[][] MEASUREMENTS = {
             {38.9, 1500}, {41.4, 1375}, {43.5, 1350}, {43.8, 1300}, {44.1, 1400},
@@ -30,48 +30,40 @@ public class Shooter {
             {54.1, 1300}, {55.0, 1300}, {58.3, 1300},
     };
 
-    // The polynomial passes exactly through every sample it gets, and the raw
-    // measurements are noisy, so it gets 4 samples: the average of each distance
-    // group. These are the limits between the groups (inches).
-    private static final double[] GROUP_LIMITS = {43.0, 49.0, 54.5};
-
+    // RPM = a + b * exp(-c * (d - d0)), least-squares fit through ALL measurements.
+    // It does not have to pass through every (noisy) sample, so no grouping or averaging.
+    // With the list above: a = 1302.675, b = 195.261, c = 0.338556, d0 = 38.9, R^2 = 0.754
     private static final calculateShootPower SHOT_CURVE = buildShotCurve();
 
     private static calculateShootPower buildShotCurve() {
         calculateShootPower.Builder builder = new calculateShootPower.Builder();
-        for (int group = 0; group <= GROUP_LIMITS.length; group++) {
-            double from = group == 0 ? 0 : GROUP_LIMITS[group - 1];
-            double to = group == GROUP_LIMITS.length ? Double.MAX_VALUE : GROUP_LIMITS[group];
-            double distanceSum = 0, rpmSum = 0;
-            int count = 0;
-            for (double[] m : MEASUREMENTS) {
-                if (m[0] >= from && m[0] < to) {
-                    distanceSum += m[0];
-                    rpmSum += m[1];
-                    count++;
-                }
-            }
-            builder.addSample(distanceSum / count, rpmSum / count);
+        for (double[] m : MEASUREMENTS) {
+            builder.addSample(m[0], m[1]);
         }
         return builder.build();
     }
 
     /** Shooter RPM for a distance to the CELL (inches). */
     public static double rpmForDistance(double distanceIn) {
-        // The polynomial is only good inside the measured distances
-        double min = MEASUREMENTS[0][0], max = min;
-        for (double[] m : MEASUREMENTS) {
-            min = Math.min(min, m[0]);
-            max = Math.max(max, m[0]);
-        }
-        double d = Math.max(min, Math.min(max, distanceIn));
-        double rpm = SHOT_CURVE.calculateVelocity(d);
+        // The curve is only checked inside the measured distances
+        double rpm = SHOT_CURVE.calculateVelocityClamped(distanceIn);
         return Math.max(AutoAimConfig.shotMinRPM, Math.min(AutoAimConfig.shotMaxRPM, rpm));
     }
 
-    /** a0..a3 of RPM = a0 + a1*d + a2*d^2 + a3*d^3 */
+    /** {a, b, c, d0} of RPM = a + b * exp(-c * (d - d0)) */
+    public static double[] shotCurveParameters() {
+        return SHOT_CURVE.getParameters();
+    }
+
+    /** Old name, kept so other files still compile. Now returns {a, b, c, d0}. */
+    @Deprecated
     public static double[] shotPolynomial() {
-        return SHOT_CURVE.getPolynomial();
+        return shotCurveParameters();
+    }
+
+    /** Fit quality, for telemetry: 1 = perfect. */
+    public static double shotCurveRSquared() {
+        return SHOT_CURVE.getRSquared();
     }
 
 

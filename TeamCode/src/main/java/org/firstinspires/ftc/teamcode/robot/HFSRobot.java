@@ -61,8 +61,9 @@ public class HFSRobot {
     public void start(HiveColor alliance, Pose startPose) {
         this.alliance = alliance;
         commands.start(alliance, startPose);
-        // Field direction that is "away from the driver": 90 for red, 270 for blue
-        fieldDrive.setForwardHeading(Math.toRadians(alliance == HiveColor.RED ? 90 : 270));
+        // "Forward" is away from the audience wall (the start heading), for both
+        // alliances, like in the original AutoAimTeleOp
+        fieldDrive.setForwardHeading(Math.toRadians(AutoAimConfig.startHeadingDeg));
     }
 
     /** Call once in an autonomous: the paths are in field coordinates. */

@@ -15,7 +15,7 @@ import org.firstinspires.ftc.teamcode.util.AutoAimConfig;
 import org.firstinspires.ftc.teamcode.util.CameraCalibrationStore;
 import org.firstinspires.ftc.teamcode.robot.AprilTagSystem;
 import org.firstinspires.ftc.teamcode.util.HiveColor;
-import org.firstinspires.ftc.teamcode.util.calculateShootPower;
+import org.firstinspires.ftc.teamcode.util.MatrixUtil;
 import org.firstinspires.ftc.teamcode.util.pedro.Constants;
 
 import java.util.ArrayList;
@@ -363,7 +363,7 @@ public class LimelightAutoCalibration extends OpMode {
             System.arraycopy(ata[i], 0, aug[i], 0, n);
             aug[i][n] = atb[i];
         }
-        double[][] red = calculateShootPower.diagonalizationMatrix(aug);
+        double[][] red = MatrixUtil.diagonalizationMatrix(aug);
         double[] u = new double[n];
         for (int i = 0; i < n; i++) {
             if (Math.abs(red[i][i] - 1.0) > 1e-6) return null; // singular
