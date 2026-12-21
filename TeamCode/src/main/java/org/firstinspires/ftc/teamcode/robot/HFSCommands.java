@@ -50,6 +50,8 @@ public class HFSCommands {
     private CellChoice cellChoice = CellChoice.AUTO;
     /** Shot distance (inches) to use until the CELL has been seen. null = use the default RPM. */
     public Double defaultDistanceIn = null;
+    /** If not null, the RPM is this value (plus the D-pad offset) and not from the distance. */
+    public Double fixedRPM = null;
     private double stickForward = 0, stickStrafe = 0; // driving while aiming
 
     public HFSCommands(Shooter shooter, AutoAim autoAim, Intake intake,
@@ -95,6 +97,7 @@ public class HFSCommands {
         targetRPM = AutoAimConfig.rpmByDistance && distance != null
                 ? Shooter.rpmForDistance(distance)
                 : AutoAimConfig.shooterRPM;
+        if (fixedRPM != null) targetRPM = fixedRPM;
         targetRPM = Math.max(0, targetRPM + rpmOffset);
 
         Scheduler.execute();

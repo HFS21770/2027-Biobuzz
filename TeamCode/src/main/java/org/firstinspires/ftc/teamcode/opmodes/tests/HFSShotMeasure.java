@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
+import com.bylazar.configurables.annotations.Configurable;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ReadWriteFile;
@@ -22,17 +23,25 @@ import java.util.Locale;
  *
  * How to measure: stand at a distance, shoot, and change the RPM with the D-pad until the
  * shot goes in. Then mark it:
+ *   L3 = switch the RPM between MANUAL (the number below) and BY DISTANCE (the curve)
  *   X  = the shot went IN
  *   L1 = SHORT (fell before the HIVE: more RPM is needed)
  *   R2 = LONG (flew over it: less RPM is needed)
  *   Options = delete the last mark
  *
+ * In MANUAL (the default) the RPM is startRPM, which you can also change live in Panels,
+ * plus the D-pad steps. Nothing depends on the distance, like the old Shot Tuning.
+ *
  * Every mark is saved to FIRST/shot_measurements.csv (kept between runs). The telemetry shows
  * the IN shots as lines to paste into MEASUREMENTS in Shooter.java.
  * INIT: D-pad left = RED, D-pad right = BLUE.
  */
+@Configurable
 @TeleOp(name = "Shot Measure", group = "Tests")
 public class HFSShotMeasure extends OpMode {
+
+    // RPM in MANUAL mode (also changeable in Panels)
+    public static double startRPM = 1300;
 
     private static final File FILE = new File(AppUtil.FIRST_FOLDER, "shot_measurements.csv");
 
@@ -51,6 +60,7 @@ public class HFSShotMeasure extends OpMode {
     private HiveColor alliance = HiveColor.RED;
     private final List<Mark> marks = new ArrayList<>();
     private boolean rightTriggerWasDown = false;
+    private boolean manualRpm = true;
     private String message = "";
 
     @Override
@@ -77,6 +87,10 @@ public class HFSShotMeasure extends OpMode {
 
     @Override
     public void loop() {
+        // ---------- RPM: manual or by distance ----------
+        if (gamepad1.leftStickButtonWasPressed()) manualRpm = !manualRpm;
+        robot.commands.fixedRPM = manualRpm ? startRPM : null;
+
         // ---------- Marks ----------
         if (gamepad1.xWasPressed()) mark("IN");
         if (gamepad1.leftBumperWasPressed()) mark("SHORT");
@@ -99,6 +113,7 @@ public class HFSShotMeasure extends OpMode {
         // ---------- Telemetry ----------
         Double distance = robot.commands.getShotDistance();
         telemetry.addData("Distance in", distance == null ? "not seen yet" : String.format(Locale.US, "%.1f", distance));
+        telemetry.addData("RPM mode", manualRpm ? "MANUAL (startRPM + D-pad)" : "BY DISTANCE (the curve + D-pad)");
         telemetry.addData("Target RPM (with D-pad)", "%.0f (%+.0f)", robot.commands.getTargetRPM(),
                 robot.commands.getRpmOffset());
         telemetry.addData("Left / right RPM", "%.0f / %.0f", robot.shooter.getVelocityLeft(),
