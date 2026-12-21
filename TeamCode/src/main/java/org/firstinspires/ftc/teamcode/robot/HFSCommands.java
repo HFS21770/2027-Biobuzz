@@ -216,6 +216,9 @@ public class HFSCommands {
 
     public double getTargetRPM() { return targetRPM; }
 
+    /** Smoothed distance to the CELL in inches (camera, else odometry), or null if never seen. */
+    public Double getShotDistance() { return shotDistance.get(); }
+
     public double getRpmOffset() { return rpmOffset; }
 
     public double getAimOffsetDeg() { return aimOffsetDeg; }

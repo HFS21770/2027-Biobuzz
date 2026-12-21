@@ -39,6 +39,8 @@ public class HFSRobot {
     public final HFSCommands commands;
     private final FieldCentricDrive fieldDrive = new FieldCentricDrive();
     private boolean snapTriggerWasDown = false;
+    /** Where savedStartPose() took the position from, for telemetry. */
+    public String startPoseSource = "-";
     private final FieldDrawer fieldDrawer = new FieldDrawer();
     private HiveColor alliance = HiveColor.RED;
     // What the second driver turned on
@@ -85,8 +87,15 @@ public class HFSRobot {
      * autonomous ended; if there is none, the default start spot.
      */
     public Pose savedStartPose() {
-        if (PoseStorage.fieldPose == null) PoseStorage.fieldPose = PoseStorage.load();
-        if (PoseStorage.fieldPose == null) return defaultStartPose();
+        startPoseSource = "memory (the last OpMode)";
+        if (PoseStorage.fieldPose == null) {
+            PoseStorage.fieldPose = PoseStorage.load();
+            startPoseSource = "file (the end of the last autonomous)";
+        }
+        if (PoseStorage.fieldPose == null) {
+            startPoseSource = "DEFAULT (0, 0): nothing was saved";
+            return defaultStartPose();
+        }
         return new Pose(HiveField.fieldToPedroX(PoseStorage.fieldPose.x()),
                 HiveField.fieldToPedroY(PoseStorage.fieldPose.y()),
                 PoseStorage.fieldPose.heading());
