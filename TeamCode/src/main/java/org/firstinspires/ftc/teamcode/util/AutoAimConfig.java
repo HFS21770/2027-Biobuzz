@@ -129,6 +129,8 @@ public class AutoAimConfig {
     public static double shooterRPM = 1300;
     // D-pad up adds this much each press
     public static double rpmStep = 100;
+    // Second driver's manual backup (does not use the camera or the distance)
+    public static double backupRPM = 1400;       // good for about 39 to 56 inches
 
     // Both wheels within this percent of target RPM counts as "at speed"
     public static double rpmTolerancePercent = 3.0;

@@ -136,7 +136,7 @@ public class HFSRobot {
      *   Y (triangle)        - shoot and aim together, on / off
      *   A (cross)           - collecting on / off
      *   B (circle, hold)    - reverse intake
-     *   Left trigger (hold) - open the stopper when the shooter is at speed
+     *   Left trigger (hold) - open the stopper when the shooter is at speed (LED green; closed = red)
      *   D-pad up / down     - shooter RPM +/-
      *   D-pad left / right  - aim a bit left / right
      *   Back                - reset the aim offset
@@ -160,8 +160,9 @@ public class HFSRobot {
             else commands.collect.schedule();
         }
 
-        // Left trigger (hold): open the stopper when the shooter is at speed.
-        // It is not closed while the second driver holds it open (see secondDriver).
+        // Left trigger (hold): open the stopper when the shooter is at speed (LED green;
+        // closed = red). The second driver opens it without this check (see secondDriver),
+        // and it is not closed while the second driver holds it open.
         boolean ready = commands.shoot.isScheduled() && commands.isAtSpeed();
         if (driver.left_trigger > 0.5 && ready) {
             commands.openStopper.schedule();
@@ -182,11 +183,13 @@ public class HFSRobot {
     }
 
     /**
-     * Second driver (gamepad2): a backup that runs every system DIRECTLY,
-     * without Ivy commands. Call it after update(), so it has the last word.
+     * Second driver (gamepad2): the backup for when the automation is wrong. It runs
+     * the systems DIRECTLY, without Ivy commands. Call it after update(), so it has the
+     * last word. The shooter, stopper and intake here do not need the camera.
      *
-     *   Y (triangle)        - shooter on / off
-     *   X (square)          - aim on / off
+     *   Y (triangle)        - MANUAL shooter on / off: AutoAimConfig.backupRPM, not by
+     *                         distance. Also takes over the first driver's shooting RPM
+     *   X (square)          - auto-aim on / off (also stops the first driver's aim, who then turns by hand)
      *   A (cross)           - intake on / off
      *   B (circle, hold)    - reverse intake
      *   Left trigger (hold) - open the stopper (no speed check)
@@ -207,8 +210,12 @@ public class HFSRobot {
         // ---------- Shooter ----------
         if (gamepad.yWasPressed()) {
             backupShooter = !backupShooter;
-            if (!backupShooter && !commands.shoot.isScheduled()) shooter.stopShooter();
+            if (!backupShooter) {
+                commands.fixedRPM = null; // back to the RPM by distance
+                if (!commands.shoot.isScheduled()) shooter.stopShooter();
+            }
         }
+        if (backupShooter) commands.fixedRPM = AutoAimConfig.backupRPM; // plus the D-pad
         if (backupShooter && !commands.shoot.isScheduled()) {
             shooter.setRPM(commands.getTargetRPM());
         }
@@ -235,8 +242,8 @@ public class HFSRobot {
 
         // ---------- Aim (drive() does the turning) ----------
         if (gamepad.xWasPressed()) {
-            backupAim = !backupAim;
-            if (!backupAim) autoAim.turn(false, follower, localizer, localizer.getPose(), 0, 0);
+            if (commands.aim.isScheduled() || backupAim) stopAim();
+            else backupAim = true;
         }
 
         // ---------- Settings ----------
@@ -268,7 +275,6 @@ public class HFSRobot {
      */
     public void emergencyStop() {
         commands.shoot.cancel();
-        commands.aim.cancel();
         commands.collect.cancel();
         commands.openStopper.cancel();
         commands.reverseIntake.cancel();
@@ -276,11 +282,18 @@ public class HFSRobot {
         backupShooter = false;
         backupIntake = false;
         backupIntakeWasUsed = false;
-        backupAim = false;
+        commands.fixedRPM = null;
 
         shooter.stopShooter();
         intake.stopIntake();
         intake.stopperClose();
+        stopAim();
+    }
+
+    /** Turns off the auto-aim of both drivers. */
+    private void stopAim() {
+        commands.aim.cancel();
+        backupAim = false;
         autoAim.turn(false, follower, localizer, localizer.getPose(), 0, 0);
     }
 

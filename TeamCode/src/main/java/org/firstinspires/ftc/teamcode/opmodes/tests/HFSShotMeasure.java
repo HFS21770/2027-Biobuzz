@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.opmodes.tests;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.bylazar.telemetry.PanelsTelemetry;
+import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ReadWriteFile;
@@ -28,6 +30,7 @@ import java.util.Locale;
  *   L1 = SHORT (fell before the HIVE: more RPM is needed)
  *   R2 = LONG (flew over it: less RPM is needed)
  *   Options = delete the last mark
+ *   R3 (right stick click, HOLD 2 seconds) = delete ALL the marks (and the file)
  *
  * In MANUAL (the default) the RPM is startRPM, which you can also change live in Panels,
  * plus the D-pad steps. Nothing depends on the distance, like the old Shot Tuning.
@@ -57,15 +60,18 @@ public class HFSShotMeasure extends OpMode {
     }
 
     private HFSRobot robot;
+    private TelemetryManager panels;
     private HiveColor alliance = HiveColor.RED;
     private final List<Mark> marks = new ArrayList<>();
     private boolean rightTriggerWasDown = false;
     private boolean manualRpm = true;
+    private long clearHoldStartNanos = 0; // when R3 started being held, 0 = not held
     private String message = "";
 
     @Override
     public void init() {
         robot = new HFSRobot(hardwareMap);
+        panels = PanelsTelemetry.INSTANCE.getTelemetry();
         load();
     }
 
@@ -97,6 +103,20 @@ public class HFSShotMeasure extends OpMode {
         boolean rightTrigger = gamepad1.right_trigger > 0.5;
         if (rightTrigger && !rightTriggerWasDown) mark("LONG");
         rightTriggerWasDown = rightTrigger;
+        // R3 held for 2 seconds: delete everything
+        if (gamepad1.right_stick_button) {
+            if (clearHoldStartNanos == 0) clearHoldStartNanos = System.nanoTime();
+            if (System.nanoTime() - clearHoldStartNanos > 2_000_000_000L) {
+                int count = marks.size();
+                marks.clear();
+                save();
+                message = "deleted all " + count + " marks";
+                clearHoldStartNanos = System.nanoTime() + 1_000_000_000_000L; // not again until released
+                gamepad1.rumble(500);
+            }
+        } else {
+            clearHoldStartNanos = 0;
+        }
         if (gamepad1.optionsWasPressed() && !marks.isEmpty()) {
             Mark last = marks.remove(marks.size() - 1);
             save();
@@ -110,26 +130,26 @@ public class HFSShotMeasure extends OpMode {
         robot.secondDriver(gamepad2);
         robot.draw();
 
-        // ---------- Telemetry ----------
+        // ---------- Telemetry: Panels (the dashboard) and the Driver Station ----------
         Double distance = robot.commands.getShotDistance();
-        telemetry.addData("Distance in", distance == null ? "not seen yet" : String.format(Locale.US, "%.1f", distance));
-        telemetry.addData("RPM mode", manualRpm ? "MANUAL (startRPM + D-pad)" : "BY DISTANCE (the curve + D-pad)");
-        telemetry.addData("Target RPM (with D-pad)", "%.0f (%+.0f)", robot.commands.getTargetRPM(),
-                robot.commands.getRpmOffset());
-        telemetry.addData("Left / right RPM", "%.0f / %.0f", robot.shooter.getVelocityLeft(),
-                robot.shooter.getVelocityRight());
-        telemetry.addData("At speed", robot.commands.isAtSpeed());
-        telemetry.addLine("X = IN, L1 = SHORT, R2 = LONG, Options = delete last");
-        telemetry.addData("Message", message);
-        telemetry.addData("Marks", counts());
+        panels.addData("Distance in", distance == null ? "not seen yet" : String.format(Locale.US, "%.1f", distance));
+        panels.addData("RPM mode", manualRpm ? "MANUAL (startRPM + D-pad)" : "BY DISTANCE (the curve + D-pad)");
+        panels.addData("Target RPM (with D-pad)", String.format(Locale.US, "%.0f (%+.0f)",
+                robot.commands.getTargetRPM(), robot.commands.getRpmOffset()));
+        panels.addData("Left RPM", robot.shooter.getVelocityLeft());
+        panels.addData("Right RPM", robot.shooter.getVelocityRight());
+        panels.addData("At speed", robot.commands.isAtSpeed());
+        panels.addLine("X = IN, L1 = SHORT, R2 = LONG, Options = delete last, hold R3 = delete all");
+        panels.addData("Message", message);
+        panels.addData("Marks", counts());
         int from = Math.max(0, marks.size() - 5);
         for (int i = from; i < marks.size(); i++) {
             Mark m = marks.get(i);
-            telemetry.addData("#" + (i + 1), "%.1f in, %.0f RPM, %s", m.distanceIn, m.rpm, m.result);
+            panels.addData("#" + (i + 1), String.format(Locale.US, "%.1f in, %.0f RPM, %s", m.distanceIn, m.rpm, m.result));
         }
-        telemetry.addLine("--- paste into MEASUREMENTS (shots that went IN) ---");
-        telemetry.addLine(pasteBlock());
-        telemetry.update();
+        panels.addLine("--- paste into MEASUREMENTS (shots that went IN) ---");
+        panels.addLine(pasteBlock());
+        panels.update(telemetry);
     }
 
     @Override

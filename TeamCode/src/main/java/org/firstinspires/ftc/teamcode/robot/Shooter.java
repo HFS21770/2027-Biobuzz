@@ -20,19 +20,22 @@ import org.firstinspires.ftc.teamcode.util.PIDFController;
 public class Shooter {
 
     // ===== RPM by distance =====
-    // Every Shot Tuning measurement: {distance to the CELL in inches, RPM}.
+    // Added to the curve at every distance (RPM). Can be changed live in Panels.
+    // Keep it 0 in the code: the measurements below are the real RPM.
+    public static double rpmOffset = 0;
+
+    // The measurements the curve is built from: {distance to the CELL in inches, RPM}.
     // To add one, just add a line; the curve is refitted from this list.
-    // 38.9 and 41.4 were lowered (from 1650 and 1425) after test shots went LONG
+    // Measured 2026-12-22. They replace all the older measurements.
     private static final double[][] MEASUREMENTS = {
-            {38.9, 1500}, {41.4, 1375}, {43.5, 1350}, {43.8, 1300}, {44.1, 1400},
-            {44.3, 1350}, {45.1, 1300}, {45.5, 1300}, {46.3, 1350}, {46.6, 1300},
-            {48.0, 1350}, {48.3, 1275}, {49.6, 1300}, {50.9, 1300}, {53.3, 1325},
-            {54.1, 1300}, {55.0, 1300}, {58.3, 1300},
+            {39.3, 1400}, {40.2, 1400}, {40.6, 1400}, {40.9, 1400}, {41.4, 1400},
+            {44.2, 1400}, {47.3, 1400}, {49.6, 1400}, {50.5, 1400}, {51.1, 1400},
+            {54.2, 1400}, {56.2, 1400}, {58.3, 1350},
     };
 
     // RPM = a + b * exp(-c * (d - d0)), least-squares fit through ALL measurements.
     // It does not have to pass through every (noisy) sample, so no grouping or averaging.
-    // With the list above: a = 1302.675, b = 195.261, c = 0.338556, d0 = 38.9, R^2 = 0.754
+    // With the list above it is almost flat, 1405 at 39.3 inches down to 1384 at 58.3
     private static final calculateShootPower SHOT_CURVE = buildShotCurve();
 
     private static calculateShootPower buildShotCurve() {
@@ -46,11 +49,11 @@ public class Shooter {
     /** Shooter RPM for a distance to the CELL (inches). */
     public static double rpmForDistance(double distanceIn) {
         // The curve is only checked inside the measured distances
-        double rpm = SHOT_CURVE.calculateVelocityClamped(distanceIn);
+        double rpm = SHOT_CURVE.calculateVelocityClamped(distanceIn) + rpmOffset;
         return Math.max(AutoAimConfig.shotMinRPM, Math.min(AutoAimConfig.shotMaxRPM, rpm));
     }
 
-    /** {a, b, c, d0} of RPM = a + b * exp(-c * (d - d0)) */
+    /** {a, b, c, d0} of RPM = a + b * exp(-c * (d - d0)), before rpmOffset */
     public static double[] shotCurveParameters() {
         return SHOT_CURVE.getParameters();
     }

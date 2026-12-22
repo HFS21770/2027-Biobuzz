@@ -31,7 +31,7 @@ public class Intake {
 
     /** Lets the balls through to the shooter. */
     public void stopperOpen(){
-        stopper.setPosition(0.167);
+        stopper.setPosition(0.13);
         leds.setColor(HFSLEDs.Color.GREEN);
     }
 
