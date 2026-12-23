@@ -28,9 +28,9 @@ public class Shooter {
     // To add one, just add a line; the curve is refitted from this list.
     // Measured 2026-12-22. They replace all the older measurements.
     private static final double[][] MEASUREMENTS = {
-            {39.3, 1400}, {40.2, 1400}, {40.6, 1400}, {40.9, 1400}, {41.4, 1400},
-            {44.2, 1400}, {47.3, 1400}, {49.6, 1400}, {50.5, 1400}, {51.1, 1400},
-            {54.2, 1400}, {56.2, 1400}, {58.3, 1350},
+            {39.3, 1350}, {40.2, 1350}, {40.6, 1350}, {40.9, 1350}, {41.4, 1350},
+            {44.2, 1350}, {47.3, 1350}, {49.6, 1350}, {50.5, 1350}, {51.1, 1350},
+            {54.2, 1350}, {56.2, 1350}, {58.3, 1300}, {48.1, 1350},
     };
 
     // RPM = a + b * exp(-c * (d - d0)), least-squares fit through ALL measurements.
